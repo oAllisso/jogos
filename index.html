@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha Gameteca</title>
+<style>
+:root{--bg:#0d0d14;--panel:#171724;--line:#2c2c42;--text:#eeeefc;--muted:#9a9ab5;--accent:#7c3aed;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{max-width:1400px;margin:auto;padding:20px;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
+header,nav,.row,.actions,.tags{display:flex;flex-wrap:wrap;gap:8px}
+header{align-items:center}
+h1{margin-right:auto}
+nav{margin:16px 0}
+input,select,textarea,button,.btn{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+textarea{resize:vertical}
+button,.btn{cursor:pointer;text-align:center;text-decoration:none}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primary,.active{background:var(--accent);border-color:var(--accent)}
+.yt:not(:disabled){background:#dc2626;border-color:#dc2626}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:18px}
+.card{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.card h3{padding:12px 12px 8px;font-size:1rem}
+.card .tags{padding:0 12px 12px}
+.cover{position:relative;flex-shrink:0;width:100%;aspect-ratio:16/10;overflow:hidden}
+.cover img,.fallback{position:absolute;inset:0;width:100%;height:100%}
+.cover img{object-fit:cover;background:var(--bg)}
+.fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;background:linear-gradient(135deg,#4c1d95,#0e7490)}
+.fallback b{font-size:2.8rem}
+.tags span{padding:3px 9px;border-radius:99px;background:var(--line);font-size:.75rem}
+.tags .s-Zerado{background:#15803d}
+.tags .s-Jogando{background:#1d4ed8}
+.tags .s-Pausado{background:#a16207}
+.tags .s-Platinado{background:#0e7490}
+dialog{margin:auto;width:min(560px,94vw);max-height:92vh;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px}
+dialog::backdrop{background:#000c}
+#detail .cover{aspect-ratio:16/9}
+#detail img{object-fit:contain}
+.body{display:grid;gap:12px;padding:18px}
+label{display:grid;gap:4px;color:var(--muted);font-size:.85rem}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.row{align-items:end}
+.row label{flex:1}
+.actions{justify-content:flex-end}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dt,.msg,.empty{color:var(--muted)}
+dd{white-space:pre-wrap;overflow-wrap:anywhere}
+#preview{max-width:220px}
+body:not(.auth) .admin,body.auth .guest{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎮 Minha Gameteca</h1>
+  <input id="q" type="search" placeholder="Buscar por nome...">
+  <button id="add" class="primary admin">+ Adicionar Jogo</button>
+  <button id="export" class="admin">Exportar JSON</button>
+  <button id="import" class="admin">Importar JSON</button>
+  <input id="importFile" type="file" accept=".json,application/json" hidden>
+  <button id="login" class="guest">Entrar</button>
+  <button id="logout" class="admin">Sair</button>
+</header>
+<nav id="filters"></nav>
+<main id="grid"></main>
+<dialog id="detail"></dialog>
+<dialog id="loginBox">
+  <form id="authForm" class="body">
+    <h2>Entrar</h2>
+    <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+    <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
+    <p id="authMsg" class="msg" role="status"></p>
+    <div class="actions">
+      <button type="button" id="cancelLogin">Cancelar</button>
+      <button class="primary">Entrar</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="editor">
+  <form id="form" class="body">
+    <h2 id="formTitle"></h2>
+    <div class="row">
+      <label>Nome do jogo<input name="title" required autocomplete="off"></label>
+      <button type="button" id="search">Buscar dados e capa</button>
+    </div>
+    <select id="results" hidden></select>
+    <p id="msg" class="msg" role="status"></p>
+    <label class="admin">RAWG API Key<input name="apiKey" type="password" autocomplete="new-password"></label>
+    <div class="cols">
+      <label>Status<select name="status"></select></label>
+      <label>Plataforma<input name="platform" list="platforms"></label>
+      <label>Ano<input name="release_year" type="number" min="1950" max="2100"></label>
+      <label>Gênero<input name="genres"></label>
+      <label>Horas<input name="hours" type="number" min="0" step="any"></label>
+      <label>Nota (0 a 10)<input name="rating" type="number" min="0" max="10" step="any"></label>
+    </div>
+    <datalist id="platforms">
+      <option value="PC"><option value="PS5"><option value="PS4"><option value="Xbox Series"><option value="Xbox One"><option value="Switch"><option value="Switch 2"><option value="Mobile">
+    </datalist>
+    <label>Observação<textarea name="notes" rows="3"></textarea></label>
+    <label>Playlist do YouTube<input name="playlist_url" type="url" placeholder="https://youtube.com/playlist?list=..."></label>
+    <label>Imagem manual por URL<input name="url" type="url" placeholder="https://..."></label>
+    <label>Ou envie um arquivo<input name="file" type="file" accept="image/*"></label>
+    <div id="preview"></div>
+    <div class="actions">
+      <button type="button" id="clearImg">Remover capa</button>
+      <button type="button" id="cancel">Cancelar</button>
+      <button id="save" class="primary">Salvar</button>
+    </div>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://vanasnvtlnwffiasvcvg.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_1_SE4N6CRRUZ6PpJe5M26A_bTAhV5ud';
+
+const TABLE = 'live_games_entries';
+const BUCKET = 'game-covers';
+const FOLDER = 'live_games_covers';
+const API_STORE = 'live_games_rawg_key';
+const STATUS = ['Zerado', 'Jogando', 'Pausado', 'Platinado'];
+const FIELDS = ['title', 'status', 'platform', 'release_year', 'genres', 'hours', 'rating', 'notes', 'playlist_url'];
+const NUMERIC = ['release_year', 'hours', 'rating'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'live_games_auth' } });
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+};
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const safeUrl = u => /^https?:\/\//i.test(u) ? u : '';
+const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const msg = (text, target = '#msg') => { $(target).textContent = text; };
+const keyOf = g => norm(`${g.title}|${g.platform || ''}`);
+const toRow = g => ({
+  ...Object.fromEntries(FIELDS.map(k => {
+    const v = String(g[k] ?? '').trim();
+    if (!v) return [k, null];
+    return [k, NUMERIC.includes(k) ? (Number.isFinite(+v) ? +v : null) : v];
+  })),
+  status: STATUS.includes(g.status) ? g.status : 'Jogando'
+});
+
+const coverPath = id => `${FOLDER}/${id}.jpg`;
+const publicUrl = id => db.storage.from(BUCKET).getPublicUrl(coverPath(id)).data.publicUrl;
+const owns = (id, url) => !!url?.startsWith(publicUrl(id));
+const removeCover = id => db.storage.from(BUCKET).remove([coverPath(id)]);
+
+async function uploadCover(id, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const { error } = await db.storage.from(BUCKET).upload(coverPath(id), blob, { upsert: true, contentType: blob.type });
+  if (error) throw error;
+  return `${publicUrl(id)}?v=${Date.now()}`;
+}
+
+const apiKey = {
+  get: () => { try { return localStorage.getItem(API_STORE) ?? localStorage.getItem('gameteca.rawgKey') ?? ''; } catch { return ''; } },
+  set: v => { try { localStorage.setItem(API_STORE, v); } catch {} }
+};
+
+const form = $('#form');
+const F = form.elements;
+const detail = $('#detail');
+const editor = $('#editor');
+const loginBox = $('#loginBox');
+const authForm = $('#authForm');
+let games = [];
+let state = 'Carregando...';
+let filter = 'Todos';
+let editing = null;
+let base = '';
+let upload = '';
+let session = 0;
+
+async function loadGames() {
+  const { data, error } = await db.from(TABLE).select('*').order('created_at', { ascending: false });
+  state = error ? 'Não foi possível carregar os jogos.' : 'Nenhum jogo encontrado.';
+  if (!error) games = data;
+  render();
+}
+
+function coverEl(title, src) {
+  const box = el('div', { className: 'cover' },
+    el('div', { className: 'fallback' },
+      el('b', { textContent: initials(title) }),
+      el('span', { textContent: title })));
+  if (src) {
+    const img = el('img', { alt: title, loading: 'lazy' });
+    img.onerror = () => img.remove();
+    img.src = src;
+    box.append(img);
+  }
+  return box;
+}
+
+const tags = g => el('div', { className: 'tags' },
+  ...[g.status, g.platform, g.release_year].filter(Boolean).map((t, i) =>
+    el('span', { textContent: t, className: i ? '' : 's-' + g.status })));
+
+const card = g => el('button', { type: 'button', className: 'card', onclick: () => openDetail(g) },
+  coverEl(g.title, g.cover_url), el('h3', { textContent: g.title }), tags(g));
+
+function render() {
+  const q = norm($('#q').value.trim());
+  $('#filters').replaceChildren(...['Todos', ...STATUS].map(s => el('button', {
+    textContent: `${s} (${s === 'Todos' ? games.length : games.filter(g => g.status === s).length})`,
+    className: s === filter ? 'active' : '',
+    onclick: () => { filter = s; render(); }
+  })));
+  const list = games.filter(g => (filter === 'Todos' || g.status === filter) && norm(g.title).includes(q));
+  $('#grid').replaceChildren(...list.length ? list.map(card) : [el('p', { className: 'empty', textContent: state })]);
+}
+
+function openDetail(g) {
+  const url = safeUrl(g.playlist_url);
+  const btn = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+  const rows = [
+    ['Gênero', g.genres],
+    ['Ano', g.release_year],
+    ['Plataforma', g.platform],
+    ['Horas', g.hours != null && `${g.hours}h`],
+    ['Nota', g.rating != null && `${g.rating}/10`],
+    ['Observação', g.notes]
+  ].flatMap(([k, v]) => [el('dt', { textContent: k }), el('dd', { textContent: v || '—' })]);
+
+  detail.replaceChildren(
+    coverEl(g.title, g.cover_url),
+    el('div', { className: 'body' },
+      el('h2', { textContent: g.title }),
+      tags(g),
+      el('dl', {}, ...rows),
+      el('div', { className: 'actions' },
+        btn('Fechar', () => detail.close()),
+        btn('Editar', () => { detail.close(); openForm(g); }, 'admin'),
+        btn('Excluir', () => removeGame(g), 'admin'),
+        url
+          ? el('a', { className: 'btn yt', href: url, target: '_blank', rel: 'noopener noreferrer', textContent: '▶ Ver playlist' })
+          : el('button', { className: 'yt', disabled: true, textContent: 'Sem playlist' })))
+  );
+  detail.showModal();
+}
+
+async function removeGame(g) {
+  if (!confirm(`Excluir "${g.title}"?`)) return;
+  const { data, error } = await db.from(TABLE).delete().eq('id', g.id).select('id');
+  if (error || !data.length) return alert(error?.message || 'Sem permissão para excluir.');
+  if (owns(g.id, g.cover_url)) await removeCover(g.id);
+  detail.close();
+  await loadGames();
+}
+
+const manual = () => F.url.value.trim() || upload;
+const preview = () => $('#preview').replaceChildren(coverEl(F.title.value || '?', manual() || base));
+
+function openForm(g) {
+  session++;
+  form.reset();
+  editing = g || null;
+  base = g?.cover_url || '';
+  upload = '';
+  FIELDS.forEach(k => { F[k].value = g?.[k] ?? ''; });
+  F.status.value = g?.status || 'Jogando';
+  F.apiKey.value = apiKey.get();
+  $('#formTitle').textContent = g ? 'Editar jogo' : 'Adicionar jogo';
+  $('#results').hidden = true;
+  $('#save').disabled = false;
+  msg('');
+  preview();
+  editor.showModal();
+}
+
+function applyResult(r) {
+  base = r.background_image || '';
+  F.title.value = r.name;
+  F.release_year.value = r.released?.slice(0, 4) || '';
+  F.genres.value = (r.genres || []).map(x => x.name).join(', ');
+  preview();
+}
+
+async function fetchRawg() {
+  const term = F.title.value.trim();
+  const key = F.apiKey.value.trim();
+  const current = session;
+  if (!term) return msg('Digite o nome do jogo.');
+  msg('Buscando...');
+  try {
+    const res = await fetch('https://api.rawg.io/api/games?' + new URLSearchParams({ search: term, page_size: 5, ...(key && { key }) }));
+    if (current !== session) return;
+    if (res.status === 401) return msg('API Key ausente ou inválida.');
+    if (!res.ok) throw new Error();
+    const { results = [] } = await res.json();
+    if (current !== session) return;
+    if (!results.length) return msg('Nenhum resultado.');
+    const select = $('#results');
+    select.replaceChildren(...results.map((r, i) => new Option(`${r.name} (${r.released?.slice(0, 4) || 's/ data'})`, i)));
+    select.onchange = () => applyResult(results[select.value]);
+    select.hidden = false;
+    applyResult(results[0]);
+    msg('Dados preenchidos. Se não for o jogo certo, escolha outro na lista.');
+  } catch {
+    if (current === session) msg('Falha na busca. Verifique a conexão ou preencha manualmente.');
+  }
+}
+
+function shrink(file, max = 600) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const canvas = el('canvas', { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0d0d14';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+    img.src = url;
+  });
+}
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const row = toRow(Object.fromEntries(new FormData(form)));
+  if (!row.title) return msg('Digite o nome do jogo.');
+  const old = editing;
+  const current = session;
+  const id = old?.id || crypto.randomUUID();
+  const image = manual();
+  const isFile = image.startsWith('data:');
+  $('#save').disabled = true;
+  msg('Salvando...');
+  try {
+    row.cover_url = isFile ? await uploadCover(id, image) : image || base || null;
+    const query = old
+      ? db.from(TABLE).update(row).eq('id', id)
+      : db.from(TABLE).insert({ id, ...row });
+    const { data, error } = await query.select('id');
+    if (error) throw error;
+    if (!data.length) throw new Error('Sem permissão para gravar.');
+    if (old && owns(id, old.cover_url) && !owns(id, row.cover_url)) await removeCover(id);
+    if (current === session) editor.close();
+    await loadGames();
+  } catch (err) {
+    if (isFile && !old) await removeCover(id);
+    if (current === session) msg(err.message);
+  } finally {
+    if (current === session) $('#save').disabled = false;
+  }
+};
+
+function fromBackup(g, i, known) {
+  const row = toRow({
+    ...g,
+    title: g.title ?? g.name,
+    release_year: g.release_year ?? g.year,
+    genres: g.genres ?? g.genre,
+    playlist_url: g.playlist_url ?? g.playlist
+  });
+  const match = known.get(keyOf(row));
+  known.delete(keyOf(row));
+  return {
+    ...row,
+    id: UUID.test(g.id) ? g.id : match || crypto.randomUUID(),
+    cover_url: g.cover_url || g.custom || g.cover || null,
+    created_at: g.created_at || new Date(Date.now() - i).toISOString()
+  };
+}
+
+$('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify(games, null, 2)], { type: 'application/json' });
+  const a = el('a', { href: URL.createObjectURL(blob), download: `live_games-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#import').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!Array.isArray(data) || !data.every(g => g?.title || g?.name)) throw new Error('Arquivo JSON inválido.');
+    if (!confirm(`Importar ${data.length} jogo(s)? Os já existentes serão atualizados.`)) return;
+    const known = new Map(games.map(g => [keyOf(g), g.id]));
+    const rows = data.map((g, i) => fromBackup(g, i, known));
+    for (const row of rows) {
+      if (row.cover_url?.startsWith('data:')) row.cover_url = await uploadCover(row.id, row.cover_url);
+    }
+    const { error } = await db.from(TABLE).upsert(rows);
+    if (error) throw error;
+    await loadGames();
+  } catch (err) {
+    alert(err.message);
+  }
+};
+
+F.status.append(...STATUS.map(s => new Option(s)));
+F.title.onchange = preview;
+F.title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fetchRawg(); } };
+F.apiKey.onchange = () => apiKey.set(F.apiKey.value.trim());
+F.url.oninput = () => { upload = F.file.value = ''; preview(); };
+F.file.onchange = async () => {
+  const file = F.file.files[0];
+  const current = session;
+  if (!file) return;
+  try {
+    const data = await shrink(file);
+    if (current !== session) return;
+    upload = data;
+    F.url.value = '';
+    preview();
+  } catch {
+    msg('Imagem inválida.');
+  }
+};
+
+$('#q').oninput = render;
+$('#add').onclick = () => openForm();
+$('#search').onclick = fetchRawg;
+$('#cancel').onclick = () => editor.close();
+$('#clearImg').onclick = () => {
+  if (manual()) upload = F.url.value = F.file.value = '';
+  else base = '';
+  preview();
+};
+detail.onclick = e => { if (e.target === detail) detail.close(); };
+
+$('#login').onclick = () => { authForm.reset(); msg('', '#authMsg'); loginBox.showModal(); };
+$('#cancelLogin').onclick = () => loginBox.close();
+$('#logout').onclick = () => db.auth.signOut({ scope: 'local' });
+authForm.onsubmit = async e => {
+  e.preventDefault();
+  msg('Entrando...', '#authMsg');
+  const { error } = await db.auth.signInWithPassword(Object.fromEntries(new FormData(authForm)));
+  if (error) return msg(error.message, '#authMsg');
+  loginBox.close();
+};
+db.auth.onAuthStateChange((_, auth) => {
+  document.body.classList.toggle('auth', !!auth);
+  if (!auth && editor.open) editor.close();
+});
+
+render();
+loadGames();
+</script>
+</body>
+</html>
