@@ -4,67 +4,214 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minha Gameteca</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&family=JetBrains+Mono:wght@700&display=swap">
 <style>
-:root{--bg:#0d0d14;--panel:#171724;--line:#2c2c42;--text:#eeeefc;--muted:#9a9ab5;--accent:#7c3aed;color-scheme:dark}
+:root{--glass:rgba(16,18,22,.68);--edge:rgba(255,255,255,.09);--text:#f1f1f6;--muted:#9b9fae;--gold:linear-gradient(100deg,#e3c35a,#e9a18d);--dock:54px;--side:264px;color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
-body{max-width:1400px;margin:auto;padding:20px;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}
-header,nav,.row,.actions,.tags{display:flex;flex-wrap:wrap;gap:8px}
-header{align-items:center}
-h1{margin-right:auto}
-nav{margin:16px 0}
-input,select,textarea,button,.btn{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+[hidden]{display:none!important}
+body{min-height:100vh;padding-bottom:var(--dock);background:#0e0e10;color:var(--text);font:14px Figtree,system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(55% 75% at 0 35%,rgba(128,22,24,.78),transparent 70%),radial-gradient(42% 48% at 52% -6%,rgba(134,108,0,.62),transparent 72%),radial-gradient(45% 65% at 100% 12%,rgba(30,66,48,.6),transparent 70%),radial-gradient(60% 40% at 40% 100%,rgba(70,20,14,.45),transparent 70%)}
+input,select,textarea,button,.btn{font:inherit;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--edge);border-radius:10px;padding:9px 13px}
+select option{background:#16181d}
+input,select,textarea{width:100%;min-width:0}
 textarea{resize:vertical}
-button,.btn{cursor:pointer;text-align:center;text-decoration:none}
-button:hover,.btn:hover{border-color:var(--accent)}
+button,.btn,.gold{cursor:pointer;text-align:center;text-decoration:none;transition:.2s}
+button:hover,.btn:hover{border-color:rgba(232,196,110,.55)}
 button:disabled{opacity:.4;cursor:not-allowed}
-.primary,.active{background:var(--accent);border-color:var(--accent)}
-.yt:not(:disabled){background:#dc2626;border-color:#dc2626}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:18px}
-.card{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left;transition:transform .15s}
-.card:hover{transform:translateY(-4px)}
-.card h3{padding:12px 12px 8px;font-size:1rem}
-.card .tags{padding:0 12px 12px}
-.cover{position:relative;flex-shrink:0;width:100%;aspect-ratio:16/10;overflow:hidden}
+:focus-visible{outline:2px solid #e3c35a;outline-offset:2px}
+.primary,.gold,#filters .active{background:var(--gold);color:#1a130c;border-color:transparent;font-weight:700}
+.glass,dialog{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.label{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+#top{display:flex;align-items:center;gap:16px;padding:14px 28px}
+.brand{font-weight:800;white-space:nowrap}
+#filters{display:flex;gap:6px;margin-right:auto;overflow-x:auto;scrollbar-width:none}
+#filters button{background:none;border-color:transparent;border-radius:99px;padding:7px 16px;color:#b9bcc8;font-weight:700;text-transform:uppercase;white-space:nowrap}
+#filters small{margin-left:7px;opacity:.65}
+#filters .active{background:var(--gold);color:#1a130c}
+
+#shell{display:grid;grid-template-columns:minmax(0,1fr) var(--side);gap:24px;padding:0 16px 12px 28px}
+body.rail{--side:62px}
+.intro{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;padding-top:10px}
+#hello{color:#a9a9ba;font-size:1.25rem;font-weight:600}
+h1{font-size:clamp(2.4rem,5vw,3.4rem);font-weight:800;line-height:1.05}
+.metrics{display:flex;gap:32px}
+.metrics div{display:grid}
+.metrics b{font:700 1.9rem 'JetBrains Mono',ui-monospace,monospace}
+#bar{display:flex;gap:4px;height:10px;margin:22px 0 12px;overflow:hidden}
+#bar i{flex-basis:0;min-width:10px;border-radius:99px}
+#barNote{color:var(--muted);font-size:.85rem}
+
+#hero{position:relative;display:flex;align-items:center;min-height:268px;margin-top:22px;overflow:hidden;border:1px solid var(--edge);border-radius:24px;box-shadow:0 20px 50px #0007}
+#hero .cover{position:absolute;inset:0 0 0 28%;width:auto;aspect-ratio:auto}
+#hero .fallback{align-items:flex-end;padding-right:10%}
+#hero .fallback span{display:none}
+#hero::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#160d10 27%,rgba(22,13,16,.7) 48%,transparent 80%)}
+.hero-info{position:relative;z-index:2;display:grid;gap:12px;justify-items:start;max-width:min(540px,100%);padding:30px 34px}
+.hero-info h2{font-size:clamp(1.7rem,3.4vw,2.5rem);line-height:1.1;text-shadow:0 2px 12px #000a}
+.hero-info p{font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:10px}
+.hero-actions>*{border-radius:99px;padding:11px 26px;font-weight:700}
+
+.shelf{margin-top:28px}
+.head{display:flex;align-items:center;gap:8px;min-height:32px;margin-bottom:10px}
+.head .label{margin-right:auto}
+.head button{width:32px;height:32px;padding:0;border-radius:99px}
+#strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;padding:6px 2px 10px;scrollbar-width:none}
+.tile{display:grid;flex:0 0 148px;align-content:start;gap:3px;padding:0;background:none;border:0;text-align:left}
+.tile{scroll-snap-align:start}
+.tile .cover{aspect-ratio:2/3;margin-bottom:5px;border:1px solid var(--edge);border-radius:12px;transition:.2s}
+.tile:hover .cover{transform:translateY(-4px);border-color:rgba(232,196,110,.65);box-shadow:0 6px 18px rgba(232,170,100,.3)}
+.tile small{color:var(--muted)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:16px}
+.card{display:flex;flex-direction:column;padding:0;overflow:hidden;border-radius:14px;background:var(--glass);text-align:left}
+.card:hover{transform:translateY(-4px);box-shadow:0 0 0 1px rgba(232,196,110,.35),0 10px 30px rgba(232,150,100,.22)}
+.card h3{padding:12px 13px 8px;font-size:.98rem}
+.card .tags{padding:0 13px 13px}
+.credit{margin-top:24px;color:var(--muted);font-size:.8rem;text-align:center}
+.credit a{color:inherit}
+
+.cover{position:relative;display:block;flex-shrink:0;width:100%;aspect-ratio:16/10;overflow:hidden}
 .cover img,.fallback{position:absolute;inset:0;width:100%;height:100%}
-.cover img{object-fit:cover;background:var(--bg)}
-.fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;background:linear-gradient(135deg,#4c1d95,#0e7490)}
-.fallback b{font-size:2.8rem}
-.tags span{padding:3px 9px;border-radius:99px;background:var(--line);font-size:.75rem}
-.tags .s-Zerado{background:#15803d}
-.tags .s-Jogando{background:#1d4ed8}
-.tags .s-Pausado{background:#a16207}
-.tags .s-Platinado{background:#0e7490}
-dialog{margin:auto;width:min(560px,94vw);max-height:92vh;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px}
-dialog::backdrop{background:#000c}
-#detail .cover{aspect-ratio:16/9}
-#detail img{object-fit:contain}
-.body{display:grid;gap:12px;padding:18px}
-label{display:grid;gap:4px;color:var(--muted);font-size:.85rem}
+.cover img{object-fit:cover;background:#121317}
+.fallback{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px;text-align:center;background:linear-gradient(140deg,#5a1a22,#6b5410 55%,#1d4234)}
+.fallback b{font-size:2.6rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.09);font-size:.72rem;font-weight:700}
+.tags .s-Zerado{background:rgba(155,212,85,.2);color:#b9e47e}
+.tags .s-Jogando{background:rgba(57,192,224,.2);color:#7bd8ee}
+.tags .s-Pausado{background:rgba(217,154,53,.22);color:#f0bc66}
+.tags .s-Platinado{background:rgba(138,124,201,.28);color:#c4b8f5}
+
+#side{position:sticky;top:10px;align-self:start;display:flex;flex-direction:column;gap:10px;height:calc(100vh - var(--dock) - 20px);padding:8px;overflow:hidden;border-color:rgba(214,190,90,.3);border-radius:18px}
+.side-head{display:flex;gap:8px}
+#home{flex:1;background:linear-gradient(90deg,rgba(160,140,40,.55),rgba(120,105,30,.22));font-weight:700;text-align:left}
+#sideFold{flex-shrink:0;width:44px;height:38px;margin-inline:auto;padding:0}
+#q{width:100%;border-radius:99px;text-align:center}
+#sideList{flex:1;overflow-y:auto;scrollbar-width:thin}
+summary{padding:10px 6px 6px;list-style:none;cursor:pointer;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+ "}
+details[open] summary::before{content:"— "}
+summary span{color:var(--muted);font-weight:400}
+.item{display:flex;align-items:center;gap:9px;width:100%;padding:3px 8px;background:none;border-color:transparent;border-radius:8px;text-align:left}
+.item:hover,.item.on{background:rgba(255,255,255,.09)}
+.item .cover{width:22px;aspect-ratio:1;border-radius:4px}
+.item .fallback{padding:0}
+.item .fallback b{font-size:.6rem}
+.item .fallback span{display:none}
+.item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+#dock{position:fixed;inset:auto 0 0 0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:8px;height:var(--dock);padding:0 14px;border-width:1px 0 0}
+#dock div{display:flex;gap:4px}
+#dock button{background:none;border-color:transparent;padding:7px 10px;color:#c4c7d2}
+#dock button:hover{background:rgba(255,255,255,.08)}
+#dock .end{margin-left:auto}
+
+dialog{margin:auto;width:min(560px,94vw);max-height:92vh;color:var(--text);border-radius:18px;box-shadow:0 30px 80px #000a}
+dialog::backdrop{background:rgba(5,5,7,.6);backdrop-filter:blur(4px)}
+#detail{margin:0 0 0 auto;width:min(460px,100vw);height:100dvh;max-height:100dvh;border-radius:20px 0 0 20px}
+#detail[open]{animation:slide .25s ease}
+@keyframes slide{from{transform:translateX(40px);opacity:0}}
+#detail .cover img{object-fit:contain}
+#detail h2{font-size:1.7rem}
+#detail .yt{order:-1;flex-basis:100%;padding:14px;border-radius:99px;font-size:1.05rem;font-weight:800}
+.yt:not(:disabled){background:linear-gradient(100deg,#f23a3a,#b91219);border-color:transparent;box-shadow:0 8px 24px rgba(255,50,50,.3)}
+.body{display:grid;gap:14px;padding:20px}
+label{display:grid;gap:5px;color:var(--muted);font-size:.83rem;font-weight:600}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.row,.actions{display:flex;flex-wrap:wrap;gap:8px}
 .row{align-items:end}
 .row label{flex:1}
 .actions{justify-content:flex-end}
-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px}
 dt,.msg,.empty{color:var(--muted)}
 dd{white-space:pre-wrap;overflow-wrap:anywhere}
-#preview{max-width:220px}
-body:not(.auth) .admin,body.auth .guest{display:none!important}
+#preview{max-width:220px;overflow:hidden;border-radius:10px}
+
+body.filtering #hero,body.filtering #recent,body:not(.auth) .admin,body.auth .guest{display:none!important}
+@media (min-width:961px){
+  body.rail #home,body.rail #q,body.rail summary,body.rail .item>span{display:none}
+  body.rail .item{justify-content:center;padding:4px 0}
+}
+@media (max-width:960px){
+  #top{flex-wrap:wrap;gap:8px;padding:12px 14px}
+  .brand{margin-right:auto}
+  #filters{order:3;width:100%;margin:0}
+  #shell{display:block;padding:0 14px 12px}
+  #side{position:fixed;z-index:6;inset:0 0 var(--dock) auto;align-self:stretch;width:min(290px,85vw);height:auto;border-radius:18px 0 0 18px;background:rgba(16,18,22,.95);transform:translateX(105%);transition:transform .25s}
+  body.side-open #side{transform:none}
+  #sideFold{font-size:0}
+  #sideFold::before{content:"✕";font-size:15px}
+  #hero .cover{inset:0}
+  #hero::after{background:linear-gradient(90deg,rgba(22,13,16,.94),rgba(22,13,16,.5))}
+  .hero-info{padding:22px}
+  .metrics{gap:20px}
+  #dock{padding:0 6px}
+  #dock button{padding:6px;font-size:.82rem}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <h1>🎮 Minha Gameteca</h1>
-  <input id="q" type="search" placeholder="Buscar por nome...">
-  <button id="add" class="primary admin">+ Adicionar Jogo</button>
-  <button id="export" class="admin">Exportar JSON</button>
-  <button id="import" class="admin">Importar JSON</button>
-  <input id="importFile" type="file" accept=".json,application/json" hidden>
-  <button id="login" class="guest">Entrar</button>
-  <button id="logout" class="admin">Sair</button>
+<header id="top">
+  <span class="brand">🎮 Gameteca</span>
+  <nav id="filters"></nav>
+  <button type="button" id="heroToggle" title="Mostrar ou ocultar destaque">★ Destaque</button>
+  <button type="button" id="sideToggle" title="Biblioteca">☰</button>
 </header>
-<nav id="filters"></nav>
-<main id="grid"></main>
-<footer style="margin-top:24px;text-align:center">Dados e capas: <a href="https://rawg.io" target="_blank" rel="noopener" style="color:inherit">RAWG</a></footer>
+
+<div id="shell">
+  <main>
+    <div class="intro">
+      <div><p id="hello"></p><h1 id="owner"></h1></div>
+      <div class="metrics">
+        <div><span class="label">Jogos</span><b id="mTotal">0</b></div>
+        <div><span class="label">Horas totais</span><b id="mHours">0</b></div>
+        <div><span class="label">Playlists</span><b id="mLists">0</b></div>
+      </div>
+    </div>
+    <div id="bar"></div>
+    <p id="barNote"></p>
+    <section id="hero" hidden></section>
+    <section id="recent" class="shelf" hidden>
+      <div class="head">
+        <h3 class="label">Recently Played</h3>
+        <button type="button" id="prev" aria-label="Anterior">‹</button>
+        <button type="button" id="next" aria-label="Próximo">›</button>
+      </div>
+      <div id="strip"></div>
+    </section>
+    <section class="shelf">
+      <div class="head"><h3 class="label">Biblioteca</h3></div>
+      <div id="grid"></div>
+    </section>
+    <p class="credit">Dados e capas: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a></p>
+  </main>
+
+  <aside id="side" class="glass">
+    <div class="side-head">
+      <button type="button" id="home">Página inicial</button>
+      <button type="button" id="sideFold" title="Recolher ou expandir">▦</button>
+    </div>
+    <input id="q" type="search" placeholder="Buscar por nome">
+    <div id="sideList"></div>
+  </aside>
+</div>
+
+<footer id="dock" class="glass">
+  <div class="admin">
+    <button type="button" id="add">＋ Adicionar jogo</button>
+    <button type="button" id="export">Exportar</button>
+    <button type="button" id="import">Importar</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="end">
+    <button type="button" id="login" class="guest">Entrar</button>
+    <button type="button" id="logout" class="admin">Sair</button>
+  </div>
+</footer>
+
 <dialog id="detail"></dialog>
 <dialog id="loginBox">
   <form id="authForm" class="body">
@@ -111,19 +258,24 @@ body:not(.auth) .admin,body.auth .guest{display:none!important}
     </div>
   </form>
 </dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = 'https://vanasnvtlnwffiasvcvg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_1_SE4N6CRRUZ6PpJe5M26A_bTAhV5ud';
+const OWNER = 'Allisso';
+const GREETING = '';
 
 const TABLE = 'live_games_entries';
 const BUCKET = 'game-covers';
 const FOLDER = 'live_games_covers';
 const API_STORE = 'live_games_rawg_key';
+const UI_STORE = 'live_games_ui';
 const STATUS = ['Zerado', 'Jogando', 'Pausado', 'Platinado'];
 const FIELDS = ['title', 'status', 'platform', 'release_year', 'genres', 'hours', 'rating', 'notes', 'playlist_url'];
 const NUMERIC = ['release_year', 'hours', 'rating'];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const HUES = ['#d9434a,#9a5a22', '#d8cf45,#9bd455', '#d9803f,#a79a24', '#e2bf48,#eaa291', '#5d8fc4,#8a7cc9', '#d99a35,#a8aa20', '#39c0e0,#7fa8ea'];
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { storageKey: 'live_games_auth' } });
 const $ = s => document.querySelector(s);
@@ -145,6 +297,14 @@ const toRow = g => ({
   })),
   status: STATUS.includes(g.status) ? g.status : 'Jogando'
 });
+const when = date => {
+  const d = new Date(date);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'ontem';
+  const opts = d.getFullYear() === new Date().getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: '2-digit' };
+  return d.toLocaleDateString('pt-BR', opts).replace(/\./g, '');
+};
 
 const coverPath = id => `${FOLDER}/${id}.jpg`;
 const publicUrl = id => db.storage.from(BUCKET).getPublicUrl(coverPath(id)).data.publicUrl;
@@ -162,6 +322,10 @@ const apiKey = {
   get: () => { try { return localStorage.getItem(API_STORE) ?? localStorage.getItem('gameteca.rawgKey') ?? ''; } catch { return ''; } },
   set: v => { try { localStorage.setItem(API_STORE, v); } catch {} }
 };
+const ui = (() => {
+  try { return { closed: [], ...JSON.parse(localStorage.getItem(UI_STORE)) }; } catch { return { closed: [] }; }
+})();
+const saveUi = () => { try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch {} };
 
 const form = $('#form');
 const F = form.elements;
@@ -202,18 +366,105 @@ const tags = g => el('div', { className: 'tags' },
   ...[g.status, g.platform, g.release_year].filter(Boolean).map((t, i) =>
     el('span', { textContent: t, className: i ? '' : 's-' + g.status })));
 
-const card = g => el('button', { type: 'button', className: 'card', onclick: () => openDetail(g) },
+function show(g) {
+  ui.featured = g.id;
+  saveUi();
+  render();
+  openDetail(g);
+}
+
+function pick(g) {
+  ui.featured = g.id;
+  saveUi();
+  document.body.classList.remove('side-open');
+  render();
+  if ($('#hero').hidden || document.body.classList.contains('filtering')) openDetail(g);
+  else scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const card = g => el('button', { type: 'button', className: 'card', onclick: () => show(g) },
   coverEl(g.title, g.cover_url), el('h3', { textContent: g.title }), tags(g));
+
+function renderHeader() {
+  const played = games.filter(g => g.hours > 0).sort((a, b) => b.hours - a.hours);
+  const hours = played.reduce((t, g) => t + +g.hours, 0);
+  $('#mTotal').textContent = games.length;
+  $('#mHours').textContent = Math.round(hours);
+  $('#mLists').textContent = games.filter(g => safeUrl(g.playlist_url)).length;
+  $('#barNote').textContent = played.length ? `${Math.round(hours)} h registradas • em ${played.length} jogo(s)` : '';
+
+  const all = played.length
+    ? played.map(g => [+g.hours, `${g.title}: ${g.hours} h`])
+    : STATUS.map(s => [games.filter(g => g.status === s).length, s]).filter(p => p[0]);
+  const parts = all.slice(0, 16);
+  const rest = all.slice(16).reduce((t, p) => t + p[0], 0);
+  if (rest) parts.push([rest, 'Outros']);
+  const total = parts.reduce((t, p) => t + p[0], 0);
+  $('#bar').replaceChildren(...parts.map(([size, title], i) => {
+    const part = el('i', { title });
+    part.style.flexGrow = size / total;
+    part.style.background = `linear-gradient(90deg,${HUES[i % HUES.length]})`;
+    return part;
+  }));
+}
+
+function renderHero() {
+  const g = games.find(x => x.id === ui.featured) || games.find(x => x.status === 'Jogando') || games[0];
+  const hero = $('#hero');
+  hero.hidden = !!ui.noHero || !g;
+  if (hero.hidden) return hero.replaceChildren();
+  const url = safeUrl(g.playlist_url);
+  const info = [g.status, g.platform, g.hours != null && `${g.hours} h jogadas`, `adicionado ${when(g.created_at)}`];
+  hero.replaceChildren(
+    coverEl(g.title, g.cover_url),
+    el('div', { className: 'hero-info' },
+      el('span', { className: 'label', textContent: g.status === 'Jogando' ? 'Continue' : 'Destaque' }),
+      el('h2', { textContent: g.title }),
+      el('p', { textContent: info.filter(Boolean).join(' • ') }),
+      el('div', { className: 'hero-actions' },
+        url ? el('a', { className: 'gold', href: url, target: '_blank', rel: 'noopener noreferrer', textContent: '▶ Playlist' }) : '',
+        el('button', { type: 'button', className: url ? '' : 'gold', textContent: 'Detalhes', onclick: () => openDetail(g) }))));
+}
+
+function renderRecent() {
+  const recent = [...games].sort((a, b) => (b.status === 'Jogando') - (a.status === 'Jogando')).slice(0, 14);
+  $('#recent').hidden = !recent.length;
+  $('#strip').replaceChildren(...recent.map(g => el('button', { type: 'button', className: 'tile', onclick: () => show(g) },
+    coverEl(g.title, g.cover_url),
+    el('b', { textContent: when(g.created_at).replace(/^./, c => c.toUpperCase()) }),
+    el('small', { textContent: g.status }))));
+}
+
+function renderSide(list) {
+  $('#sideList').replaceChildren(...STATUS.map(s => {
+    const items = list.filter(g => g.status === s);
+    if (!items.length) return '';
+    const group = el('details', { open: !ui.closed.includes(s) },
+      el('summary', {}, s, el('span', { textContent: ` (${items.length}/${games.length})` })),
+      ...items.map(g => el('button', { type: 'button', className: g.id === ui.featured ? 'item on' : 'item', title: g.title, onclick: () => pick(g) },
+        coverEl(g.title, g.cover_url), el('span', { textContent: g.title }))));
+    group.ontoggle = () => {
+      ui.closed = group.open ? ui.closed.filter(x => x !== s) : [...new Set([...ui.closed, s])];
+      saveUi();
+    };
+    return group;
+  }));
+}
 
 function render() {
   const q = norm($('#q').value.trim());
+  const list = games.filter(g => (filter === 'Todos' || g.status === filter) && norm(g.title).includes(q));
+  document.body.classList.toggle('filtering', !!q || filter !== 'Todos');
   $('#filters').replaceChildren(...['Todos', ...STATUS].map(s => el('button', {
-    textContent: `${s} (${s === 'Todos' ? games.length : games.filter(g => g.status === s).length})`,
+    type: 'button',
     className: s === filter ? 'active' : '',
     onclick: () => { filter = s; render(); }
-  })));
-  const list = games.filter(g => (filter === 'Todos' || g.status === filter) && norm(g.title).includes(q));
+  }, s, el('small', { textContent: s === 'Todos' ? games.length : games.filter(g => g.status === s).length }))));
   $('#grid').replaceChildren(...list.length ? list.map(card) : [el('p', { className: 'empty', textContent: state })]);
+  renderHeader();
+  renderHero();
+  renderRecent();
+  renderSide(list);
 }
 
 function openDetail(g) {
@@ -448,6 +699,23 @@ db.auth.onAuthStateChange((_, auth) => {
   if (!auth && editor.open) editor.close();
 });
 
+$('#sideToggle').onclick = $('#sideFold').onclick = () => {
+  if (!matchMedia('(min-width:961px)').matches) return document.body.classList.toggle('side-open');
+  ui.rail = document.body.classList.toggle('rail');
+  saveUi();
+};
+document.addEventListener('click', e => {
+  if (!e.target.closest('#side, #sideToggle')) document.body.classList.remove('side-open');
+});
+$('#heroToggle').onclick = () => { ui.noHero = !ui.noHero; saveUi(); renderHero(); };
+$('#home').onclick = () => { filter = 'Todos'; $('#q').value = ''; render(); scrollTo({ top: 0, behavior: 'smooth' }); };
+$('#prev').onclick = () => $('#strip').scrollBy({ left: -486, behavior: 'smooth' });
+$('#next').onclick = () => $('#strip').scrollBy({ left: 486, behavior: 'smooth' });
+
+const hour = new Date().getHours();
+$('#hello').textContent = `${GREETING || `Good ${hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening'}`},`;
+$('#owner').textContent = OWNER;
+document.body.classList.toggle('rail', !!ui.rail);
 render();
 loadGames();
 </script>
