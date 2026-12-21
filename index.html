@@ -234,7 +234,7 @@ body.filtering #hero,body.filtering #recent,body:not(.auth) .admin,body.auth .gu
     </div>
     <select id="results" hidden></select>
     <p id="msg" class="msg" role="status"></p>
-    <label class="admin">RAWG API Key<input name="apiKey" type="password" autocomplete="new-password"></label>
+    <label class="admin">RAWG API Key<input name="apiKey" type="password" autocomplete="new-password" placeholder="Cole aqui (grátis em rawg.io/apidocs)"></label>
     <div class="cols">
       <label>Status<select name="status"></select></label>
       <label>Plataforma<input name="platform" list="platforms"></label>
@@ -539,11 +539,15 @@ async function fetchRawg() {
   const key = F.apiKey.value.trim();
   const current = session;
   if (!term) return msg('Digite o nome do jogo.');
+  if (!key) {
+    msg('A busca precisa da sua RAWG API Key. Gere uma grátis em rawg.io/apidocs e cole no campo abaixo.');
+    return F.apiKey.focus();
+  }
   msg('Buscando...');
   try {
-    const res = await fetch('https://api.rawg.io/api/games?' + new URLSearchParams({ search: term, page_size: 5, ...(key && { key }) }));
+    const res = await fetch('https://api.rawg.io/api/games?' + new URLSearchParams({ search: term, page_size: 5, key }));
     if (current !== session) return;
-    if (res.status === 401) return msg('API Key ausente ou inválida.');
+    if (res.status === 401 || res.status === 403) return msg('API Key inválida. Confira se ela foi copiada inteira.');
     if (!res.ok) throw new Error();
     const { results = [] } = await res.json();
     if (current !== session) return;
@@ -555,27 +559,8 @@ async function fetchRawg() {
     applyResult(results[0]);
     msg('Dados preenchidos. Se não for o jogo certo, escolha outro na lista.');
   } catch {
-    if (current === session) msg('Falha na busca. Verifique a conexão ou preencha manualmente.');
+    if (current === session) msg('Falha na busca. Confira a API Key e a conexão (bloqueadores de anúncio podem barrar a RAWG) ou preencha manualmente.');
   }
-}
-
-function shrink(file, max = 600) {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const scale = Math.min(1, max / Math.max(img.width, img.height));
-      const canvas = el('canvas', { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#0d0d14';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL('image/jpeg', 0.8));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(); };
-    img.src = url;
-  });
 }
 
 form.onsubmit = async e => {
