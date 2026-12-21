@@ -1,4 +1,4 @@
-# 🎮 Minha Gameteca
+# 🎮 Vitrine do All
 
 Painel web com os jogos que já joguei, para mostrar nas lives. É um único `index.html` (HTML, CSS e JavaScript puros), com dados no Supabase e hospedagem no GitHub Pages.
 
