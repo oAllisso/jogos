@@ -349,14 +349,14 @@ async function loadGames() {
   render();
 }
 
-function coverEl(title, src) {
+function coverEl(title, src, onFail) {
   const box = el('div', { className: 'cover' },
     el('div', { className: 'fallback' },
       el('b', { textContent: initials(title) }),
       el('span', { textContent: title })));
   if (src) {
-    const img = el('img', { alt: title, loading: 'lazy' });
-    img.onerror = () => img.remove();
+    const img = el('img', { alt: title, loading: 'lazy', referrerPolicy: 'no-referrer' });
+    img.onerror = () => { img.remove(); onFail?.(); };
     img.src = src;
     box.append(img);
   }
@@ -506,8 +506,12 @@ async function removeGame(g) {
   await loadGames();
 }
 
+const LINK_ERR = 'Não consegui carregar essa imagem pelo link. Use o endereço direto da imagem (botão direito na imagem → "Copiar endereço da imagem").';
 const manual = () => F.url.value.trim() || upload;
-const preview = () => $('#preview').replaceChildren(coverEl(F.title.value || '?', manual() || base));
+const preview = () => {
+  if ($('#msg').textContent === LINK_ERR) msg('');
+  $('#preview').replaceChildren(coverEl(F.title.value || '?', manual() || base, F.url.value.trim() ? () => msg(LINK_ERR) : null));
+};
 
 function openForm(g) {
   session++;
@@ -561,6 +565,32 @@ async function fetchRawg() {
   } catch {
     if (current === session) msg('Falha na busca. Confira a API Key e a conexão (bloqueadores de anúncio podem barrar a RAWG) ou preencha manualmente.');
   }
+}
+
+async function decode(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file); } catch {}
+  }
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+    img.src = url;
+  });
+}
+
+async function shrink(file, max = 600) {
+  const img = await decode(file);
+  if (!img.width || !img.height) throw new Error('decode');
+  const scale = Math.min(1, max / Math.max(img.width, img.height));
+  const canvas = el('canvas', { width: Math.round(img.width * scale), height: Math.round(img.height * scale) });
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#0d0d14';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  img.close?.();
+  return canvas.toDataURL('image/jpeg', 0.8);
 }
 
 form.onsubmit = async e => {
@@ -643,7 +673,12 @@ F.status.append(...STATUS.map(s => new Option(s)));
 F.title.onchange = preview;
 F.title.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); fetchRawg(); } };
 F.apiKey.onchange = () => apiKey.set(F.apiKey.value.trim());
-F.url.oninput = () => { upload = F.file.value = ''; preview(); };
+let linkTimer;
+F.url.oninput = () => {
+  upload = F.file.value = '';
+  clearTimeout(linkTimer);
+  linkTimer = setTimeout(preview, 400);
+};
 F.file.onchange = async () => {
   const file = F.file.files[0];
   const current = session;
@@ -653,9 +688,12 @@ F.file.onchange = async () => {
     if (current !== session) return;
     upload = data;
     F.url.value = '';
+    msg('');
     preview();
   } catch {
-    msg('Imagem inválida.');
+    if (current !== session) return;
+    F.file.value = '';
+    msg('Não consegui abrir esse arquivo como imagem. Ele pode estar corrompido ou em outro formato (ex.: HEIC). Teste abri-lo no navegador ou salve de novo como JPG ou PNG.');
   }
 };
 
