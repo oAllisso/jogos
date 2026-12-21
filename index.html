@@ -259,7 +259,8 @@ body.filtering #hero,body.filtering #recent,body:not(.auth) .admin,body.auth .gu
   </form>
 </dialog>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- supabase-js fixado em 2.120.1 com SRI. Ao atualizar, troque a versão e o hash sha256 do arquivo dist/umd/supabase.js (jsdelivr.com). -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha256-zWssIBVNVpoGsY8+c0k9sOLVmyrkTdgxegRqhhPKUkY=" crossorigin="anonymous"></script>
 <script>
 const SUPABASE_URL = 'https://vanasnvtlnwffiasvcvg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_1_SE4N6CRRUZ6PpJe5M26A_bTAhV5ud';
